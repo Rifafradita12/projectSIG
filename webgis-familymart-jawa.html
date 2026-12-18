@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard WebGIS FamilyMart Pulau Jawa</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.Default.css">
+<style>
+  :root{
+    --bg:#f4f6fb; --ink:#212529; --muted:#6c757d; --line:#e9ecef;
+    --blue:#0d6efd; --green:#198754; --orange:#fd7e14; --red:#dc3545;
+    --side:#212529;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Arial,Helvetica,sans-serif;background:var(--bg);color:var(--ink);display:flex;min-height:100vh}
+  aside{width:180px;background:var(--side);color:#fff;position:fixed;inset:0 auto 0 0;overflow-y:auto}
+  aside h1{font-size:18px;font-weight:400;text-align:center;margin:0;padding:22px 0}
+  aside a{display:block;padding:12px 12px;color:#fff;text-decoration:none;font-size:13px}
+  aside a:hover{background:#2c3136}
+  aside a.active{background:var(--blue)}
+  aside a:focus-visible{outline:2px solid #fff;outline-offset:-2px}
+  main{margin-left:180px;padding:22px 24px;width:calc(100% - 180px)}
+  h2.title{margin:0;font-size:26px}
+  .sub{color:var(--muted);font-size:13px;margin:6px 0 20px}
+  .card{background:#fff;border-radius:10px;box-shadow:0 1px 6px rgba(0,0,0,.06);padding:20px;margin-bottom:20px}
+  .card h3{margin:0 0 4px;font-size:19px;font-weight:400}
+  .card p{margin:0 0 14px;color:var(--muted);font-size:13px;line-height:1.5}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:20px}
+  .stat{border-radius:10px;color:#fff;padding:16px}
+  .stat small{display:block;font-size:12px}
+  .stat b{display:block;font-size:30px;margin:10px 0 6px}
+  .s-blue{background:var(--blue)} .s-green{background:var(--green)} .s-orange{background:var(--orange)} .s-red{background:var(--red)}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+  .chart-box{position:relative;height:280px}
+  .map{height:520px;border-radius:8px;z-index:0}
+  section{display:none} section.show{display:block}
+  .tools{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+  input,select,button{font:inherit;font-size:13px;padding:8px 10px;border:1px solid #ced4da;border-radius:6px;background:#fff}
+  button{cursor:pointer;background:var(--blue);color:#fff;border-color:var(--blue)}
+  button.ghost{background:#fff;color:var(--blue)}
+  .table-wrap{overflow-x:auto}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line)}
+  th{background:#f8f9fa;font-weight:600}
+  .pager{display:flex;gap:6px;align-items:center;margin-top:12px;font-size:13px}
+  .note{background:#fff8e1;border:1px solid #ffe08a;border-radius:8px;padding:10px 12px;font-size:12.5px;color:#664d03;margin-bottom:16px}
+  .badge{display:inline-block;padding:2px 8px;border-radius:20px;font-size:11px;color:#fff}
+  @media(max-width:900px){
+    aside{position:static;width:100%;display:flex;flex-wrap:wrap}
+    aside h1{width:100%;padding:12px}
+    body{flex-direction:column} main{margin-left:0;width:100%}
+    .stats{grid-template-columns:1fr 1fr} .grid2{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+
+<aside>
+  <h1>WebGIS</h1>
+  <a href="#dashboard" data-s="dashboard">🏠 Dashboard</a>
+  <a href="#gerai" data-s="gerai">🏪 FamilyMart</a>
+  <a href="#peta" data-s="peta">🗺️ Peta FamilyMart</a>
+  <a href="#data" data-s="data">📋 Data FamilyMart</a>
+  <a href="#provinsi" data-s="provinsi">🌏 Provinsi Jawa</a>
+  <a href="#pulau" data-s="pulau">🗺️ Peta Pulau Jawa</a>
+  <a href="#statistik" data-s="statistik">📊 Statistik</a>
+</aside>
+
+<main>
+
+<!-- DASHBOARD -->
+<section id="dashboard">
+  <h2 class="title">Dashboard WebGIS</h2>
+  <div class="sub">Sistem Informasi Geografis Persebaran FamilyMart di Pulau Jawa</div>
+
+  <div class="card">
+    <h3>Selamat Datang 👋</h3>
+    <p>Dashboard ini menampilkan informasi persebaran gerai FamilyMart di Pulau Jawa dalam bentuk peta, statistik, diagram, dan tabel data.</p>
+  </div>
+
+  <div class="stats">
+    <div class="stat s-blue"><small>🏪 FAMILYMART</small><b id="stTotal">0</b><small>Total Gerai FamilyMart</small></div>
+    <div class="stat s-green"><small>🏙️ KOTA/KABUPATEN</small><b id="stKota">0</b><small>Kota/Kabupaten di Pulau Jawa</small></div>
+    <div class="stat s-orange"><small>🌏 PROVINSI</small><b id="stProv">0</b><small>Provinsi di Pulau Jawa</small></div>
+    <div class="stat s-red"><small>📍 TERBANYAK</small><b id="stTop">-</b><small id="stTopSub">Kota dengan gerai terbanyak</small></div>
+  </div>
+
+  <div class="grid2">
+    <div class="card"><h3>🏙️ Gerai per Kota/Kabupaten</h3><p>Jumlah gerai FamilyMart berdasarkan kota/kabupaten.</p><div class="chart-box"><canvas id="chKota"></canvas></div></div>
+    <div class="card"><h3>🌏 Gerai per Provinsi</h3><p>Jumlah gerai FamilyMart berdasarkan provinsi di Pulau Jawa.</p><div class="chart-box"><canvas id="chProv"></canvas></div></div>
+  </div>
+</section>
+
+<!-- GERAI -->
+<section id="gerai">
+  <h2 class="title">FamilyMart</h2>
+  <div class="sub">Ringkasan gerai per kota/kabupaten</div>
+  <div class="card"><div class="table-wrap">
+    <table><thead><tr><th>No</th><th>Kota/Kabupaten</th><th>Provinsi</th><th>Jumlah Gerai</th></tr></thead><tbody id="tbKota"></tbody></table>
+  </div></div>
+</section>
+
+<!-- PETA GERAI -->
+<section id="peta">
+  <h2 class="title">Peta FamilyMart</h2>
+  <div class="sub">Titik lokasi setiap gerai FamilyMart. Klik titik untuk melihat detail.</div>
+  <div class="card"><div id="mapGerai" class="map"></div></div>
+</section>
+
+<!-- DATA -->
+<section id="data">
+  <h2 class="title">Data FamilyMart</h2>
+  <div class="sub">Data gerai FamilyMart di Pulau Jawa</div>
+  <div class="note"><b>Data contoh.</b> Titik di bawah dibuat otomatis di sekitar pusat kota sebagai contoh tampilan. Ganti dengan data asli Anda lewat tombol Impor CSV (kolom: <code>nama,alamat,kota,provinsi,lat,lng</code>) atau ubah array <code>DATA</code> di bagian script.</div>
+  <div class="card">
+    <div class="tools">
+      <input id="q" type="search" placeholder="Cari nama atau kota..." aria-label="Cari gerai">
+      <select id="fProv" aria-label="Filter provinsi"><option value="">Semua provinsi</option></select>
+      <label class="ghost" style="display:inline-flex;align-items:center"><input id="csv" type="file" accept=".csv" style="border:0;padding:0"></label>
+      <button class="ghost" id="btnExport">Ekspor CSV</button>
+    </div>
+    <div class="table-wrap">
+      <table><thead><tr><th>No</th><th>Nama Gerai</th><th>Kota/Kabupaten</th><th>Provinsi</th><th>Latitude</th><th>Longitude</th><th>Peta</th></tr></thead><tbody id="tbData"></tbody></table>
+    </div>
+    <div class="pager"><button class="ghost" id="prev">Sebelumnya</button><span id="pgInfo"></span><button class="ghost" id="next">Berikutnya</button></div>
+  </div>
+</section>
+
+<!-- PROVINSI -->
+<section id="provinsi">
+  <h2 class="title">Provinsi Jawa</h2>
+  <div class="sub">Ringkasan gerai FamilyMart per provinsi</div>
+  <div class="card"><div class="table-wrap">
+    <table><thead><tr><th>No</th><th>Provinsi</th><th>Jumlah Gerai</th><th>Jumlah Kota/Kabupaten</th><th>Persentase</th></tr></thead><tbody id="tbProv"></tbody></table>
+  </div></div>
+</section>
+
+<!-- PETA PULAU -->
+<section id="pulau">
+  <h2 class="title">Peta Pulau Jawa</h2>
+  <div class="sub">Lingkaran menunjukkan jumlah gerai per provinsi. Semakin besar, semakin banyak gerai.</div>
+  <div class="card"><div id="mapPulau" class="map"></div></div>
+</section>
+
+<!-- STATISTIK -->
+<section id="statistik">
+  <h2 class="title">Statistik</h2>
+  <div class="sub">Perbandingan persebaran FamilyMart di Pulau Jawa</div>
+  <div class="grid2">
+    <div class="card"><h3>Proporsi per Provinsi</h3><p>Bagian setiap provinsi dari total gerai.</p><div class="chart-box"><canvas id="chPie"></canvas></div></div>
+    <div class="card"><h3>10 Kota/Kabupaten Terbanyak</h3><p>Peringkat berdasarkan jumlah gerai.</p><div class="chart-box"><canvas id="chTop"></canvas></div></div>
+  </div>
+</section>
+
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+/* ============================================================
+   1. DATA
+   Ganti array DATA dengan data asli, atau impor lewat CSV.
+   Format: {nama, alamat, kota, provinsi, lat, lng}
+   Data di bawah hanya CONTOH (dibangkitkan di sekitar pusat kota).
+   ============================================================ */
+const KOTA_CONTOH = [
+  ["Jakarta Selatan","DKI Jakarta",-6.2615,106.8106,14],
+  ["Jakarta Pusat","DKI Jakarta",-6.1865,106.8341,8],
+  ["Jakarta Barat","DKI Jakarta",-6.1683,106.7589,8],
+  ["Jakarta Timur","DKI Jakarta",-6.2250,106.9004,7],
+  ["Jakarta Utara","DKI Jakarta",-6.1214,106.8890,7],
+  ["Tangerang","Banten",-6.1783,106.6319,10],
+  ["Tangerang Selatan","Banten",-6.2886,106.7179,9],
+  ["Bekasi","Jawa Barat",-6.2383,106.9756,9],
+  ["Depok","Jawa Barat",-6.4025,106.7942,6],
+  ["Bogor","Jawa Barat",-6.5950,106.8166,5],
+  ["Bandung","Jawa Barat",-6.9175,107.6191,9],
+  ["Semarang","Jawa Tengah",-6.9667,110.4167,5],
+  ["Surakarta","Jawa Tengah",-7.5755,110.8243,3],
+  ["Yogyakarta","DI Yogyakarta",-7.7956,110.3695,4],
+  ["Sleman","DI Yogyakarta",-7.7160,110.3550,3],
+  ["Surabaya","Jawa Timur",-7.2575,112.7521,8],
+  ["Sidoarjo","Jawa Timur",-7.4478,112.7183,3],
+  ["Malang","Jawa Timur",-7.9666,112.6326,3]
+];
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function buatContoh(){
+  const r=mulberry32(2026), out=[];
+  KOTA_CONTOH.forEach(([kota,prov,lat,lng,n])=>{
+    for(let i=1;i<=n;i++){
+      out.push({nama:`FamilyMart ${kota} ${i}`,alamat:`Contoh alamat ${i}, ${kota}`,kota,provinsi:prov,
+        lat:+(lat+(r()-.5)*.07).toFixed(6),lng:+(lng+(r()-.5)*.07).toFixed(6)});
+    }
+  });
+  return out;
+}
+let DATA = buatContoh();
+
+/* ============================================================
+   2. HELPER
+   ============================================================ */
+const $=id=>document.getElementById(id);
+const PALET=["#0d6efd","#198754","#fd7e14","#dc3545","#6f42c1","#20c997","#d63384","#ffc107"];
+const warnaProv={};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function hitung(key){const m={};DATA.forEach(d=>m[d[key]]=(m[d[key]]||0)+1);return Object.entries(m).sort((a,b)=>b[1]-a[1]);}
+
+/* ============================================================
+   3. NAVIGASI (hash)
+   ============================================================ */
+const maps={};
+function tampil(){
+  const id=(location.hash||'#dashboard').slice(1);
+  const ada=document.getElementById(id)?id:'dashboard';
+  document.querySelectorAll('section').forEach(s=>s.classList.toggle('show',s.id===ada));
+  document.querySelectorAll('aside a').forEach(a=>a.classList.toggle('active',a.dataset.s===ada));
+  if(ada==='peta') bukaPeta();
+  if(ada==='pulau') bukaPulau();
+  window.scrollTo(0,0);
+}
+window.addEventListener('hashchange',tampil);
+
+/* ============================================================
+   4. RENDER: kartu, grafik, tabel
+   ============================================================ */
+const charts={};
+function grafik(id,cfg){ if(charts[id]) charts[id].destroy(); charts[id]=new Chart($(id),cfg); }
+
+function renderRingkasan(){
+  const perKota=hitung('kota'), perProv=hitung('provinsi');
+  perProv.forEach(([p],i)=>warnaProv[p]=PALET[i%PALET.length]);
+  $('stTotal').textContent=DATA.length;
+  $('stKota').textContent=perKota.length;
+  $('stProv').textContent=perProv.length;
+  $('stTop').textContent=perKota[0]?perKota[0][1]:'-';
+  $('stTopSub').textContent=perKota[0]?`Gerai di ${perKota[0][0]} (terbanyak)`:'';
+
+  const opsi={responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}}};
+  grafik('chKota',{type:'bar',data:{labels:perKota.map(x=>x[0]),datasets:[{data:perKota.map(x=>x[1]),backgroundColor:'#90caf9'}]},options:{...opsi,scales:{x:{ticks:{maxRotation:60,autoSkip:false,font:{size:10}}}}}});
+  grafik('chProv',{type:'bar',data:{labels:perProv.map(x=>x[0]),datasets:[{data:perProv.map(x=>x[1]),backgroundColor:perProv.map(x=>warnaProv[x[0]])}]},options:opsi});
+  grafik('chPie',{type:'doughnut',data:{labels:perProv.map(x=>x[0]),datasets:[{data:perProv.map(x=>x[1]),backgroundColor:perProv.map(x=>warnaProv[x[0]])}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'right'}}}});
+  const top=perKota.slice(0,10);
+  grafik('chTop',{type:'bar',data:{labels:top.map(x=>x[0]),datasets:[{data:top.map(x=>x[1]),backgroundColor:'#0d6efd'}]},options:{...opsi,indexAxis:'y'}});
+
+  const provDari={}; DATA.forEach(d=>provDari[d.kota]=d.provinsi);
+  $('tbKota').innerHTML=perKota.map(([k,n],i)=>`<tr><td>${i+1}</td><td>${esc(k)}</td><td>${esc(provDari[k])}</td><td>${n}</td></tr>`).join('');
+  $('tbProv').innerHTML=perProv.map(([p,n],i)=>{
+    const jk=new Set(DATA.filter(d=>d.provinsi===p).map(d=>d.kota)).size;
+    return `<tr><td>${i+1}</td><td><span class="badge" style="background:${warnaProv[p]}">${esc(p)}</span></td><td>${n}</td><td>${jk}</td><td>${(n/DATA.length*100).toFixed(1)}%</td></tr>`;}).join('');
+
+  const sel=$('fProv'), cur=sel.value;
+  sel.innerHTML='<option value="">Semua provinsi</option>'+perProv.map(([p])=>`<option>${esc(p)}</option>`).join('');
+  sel.value=cur;
+}
+
+/* Tabel data + pencarian + halaman */
+let hal=1; const PER=15;
+function dataTersaring(){
+  const q=$('q').value.toLowerCase(), p=$('fProv').value;
+  return DATA.map((d,i)=>({...d,i})).filter(d=>(!p||d.provinsi===p)&&(!q||(d.nama+' '+d.kota).toLowerCase().includes(q)));
+}
+function renderTabel(){
+  const rows=dataTersaring(), maks=Math.max(1,Math.ceil(rows.length/PER));
+  hal=Math.min(hal,maks);
+  const awal=(hal-1)*PER;
+  $('tbData').innerHTML=rows.slice(awal,awal+PER).map((d,n)=>`<tr><td>${awal+n+1}</td><td>${esc(d.nama)}</td><td>${esc(d.kota)}</td><td>${esc(d.provinsi)}</td><td>${d.lat}</td><td>${d.lng}</td><td><button class="ghost" onclick="lihat(${d.i})">Lihat</button></td></tr>`).join('')||'<tr><td colspan="7">Tidak ada data yang cocok.</td></tr>';
+  $('pgInfo').textContent=`Halaman ${hal} dari ${maks} (${rows.length} gerai)`;
+  $('prev').disabled=hal<=1; $('next').disabled=hal>=maks;
+}
+$('q').oninput=()=>{hal=1;renderTabel()};
+$('fProv').onchange=()=>{hal=1;renderTabel()};
+$('prev').onclick=()=>{hal--;renderTabel()};
+$('next').onclick=()=>{hal++;renderTabel()};
+
+/* ============================================================
+   5. PETA
+   ============================================================ */
+const BATAS_JAWA=[[-8.9,105.0],[-5.7,114.8]];
+function peta(id){
+  const m=L.map(id,{maxBounds:[[-10.5,103],[-4.5,116.5]],minZoom:6}).fitBounds(BATAS_JAWA);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap'}).addTo(m);
+  return m;
+}
+let cluster, markerGerai=[];
+function bukaPeta(){
+  if(!maps.gerai){ maps.gerai=peta('mapGerai'); }
+  isiMarker();
+  setTimeout(()=>maps.gerai.invalidateSize(),50);
+}
+function isiMarker(){
+  const m=maps.gerai; if(!m) return;
+  if(cluster) m.removeLayer(cluster);
+  cluster=L.markerClusterGroup(); markerGerai=[];
+  DATA.forEach(d=>{
+    const mk=L.circleMarker([d.lat,d.lng],{radius:7,color:'#fff',weight:1.5,fillColor:warnaProv[d.provinsi]||'#0d6efd',fillOpacity:.95})
+      .bindPopup(`<b>${esc(d.nama)}</b><br>${esc(d.alamat||'')}<br>${esc(d.kota)}, ${esc(d.provinsi)}`);
+    cluster.addLayer(mk); markerGerai.push(mk);
+  });
+  m.addLayer(cluster);
+}
+function lihat(i){
+  location.hash='#peta';
+  setTimeout(()=>{ const d=DATA[i]; maps.gerai.setView([d.lat,d.lng],16); markerGerai[i].openPopup(); },150);
+}
+let lapisPulau;
+function bukaPulau(){
+  if(!maps.pulau){ maps.pulau=peta('mapPulau'); }
+  const m=maps.pulau;
+  if(lapisPulau) m.removeLayer(lapisPulau);
+  lapisPulau=L.layerGroup().addTo(m);
+  const maks=Math.max(...hitung('provinsi').map(x=>x[1]),1);
+  hitung('provinsi').forEach(([p,n])=>{
+    const sub=DATA.filter(d=>d.provinsi===p);
+    const lat=sub.reduce((a,d)=>a+d.lat,0)/sub.length, lng=sub.reduce((a,d)=>a+d.lng,0)/sub.length;
+    L.circleMarker([lat,lng],{radius:14+Math.sqrt(n/maks)*34,color:warnaProv[p],weight:2,fillColor:warnaProv[p],fillOpacity:.35})
+      .bindTooltip(`<b>${esc(p)}</b><br>${n} gerai`,{direction:'top'}).addTo(lapisPulau);
+    L.marker([lat,lng],{icon:L.divIcon({className:'',html:`<div style="font:700 13px Arial;color:#212529;text-align:center;width:90px;margin-left:-45px;margin-top:-8px;text-shadow:0 0 3px #fff,0 0 3px #fff">${n}</div>`})}).addTo(lapisPulau);
+  });
+  setTimeout(()=>m.invalidateSize(),50);
+}
+
+/* ============================================================
+   6. IMPOR / EKSPOR CSV
+   ============================================================ */
+function parseCSV(teks){
+  const baris=teks.trim().split(/\r?\n/), kepala=baris.shift().split(',').map(s=>s.trim().toLowerCase());
+  return baris.map(b=>{
+    const c=b.split(','), o={}; kepala.forEach((k,i)=>o[k]=(c[i]||'').trim());
+    return {nama:o.nama,alamat:o.alamat||'',kota:o.kota,provinsi:o.provinsi,lat:parseFloat(o.lat),lng:parseFloat(o.lng)};
+  }).filter(d=>d.nama&&d.kota&&d.provinsi&&isFinite(d.lat)&&isFinite(d.lng));
+}
+$('csv').onchange=e=>{
+  const f=e.target.files[0]; if(!f) return;
+  const r=new FileReader();
+  r.onload=()=>{
+    const baru=parseCSV(r.result);
+    if(!baru.length){alert('CSV tidak terbaca. Pastikan header: nama,alamat,kota,provinsi,lat,lng');return;}
+    DATA=baru; hal=1; semua();
+  };
+  r.readAsText(f);
+};
+$('btnExport').onclick=()=>{
+  const isi='nama,alamat,kota,provinsi,lat,lng\n'+DATA.map(d=>[d.nama,d.alamat,d.kota,d.provinsi,d.lat,d.lng].map(v=>String(v).replace(/,/g,' ')).join(',')).join('\n');
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([isi],{type:'text/csv'}));a.download='familymart-jawa.csv';a.click();
+};
+
+function semua(){ renderRingkasan(); renderTabel(); if(maps.gerai) isiMarker(); if(maps.pulau) bukaPulau(); }
+semua(); tampil();
+</script>
+</body>
+</html>
